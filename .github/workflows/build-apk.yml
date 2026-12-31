@@ -22,12 +22,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Accept Android SDK licenses
+      - name: Install Android 37 SDK & accept licenses
         run: |
-          SDK_BIN="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDK_BIN="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDK_BIN" ]; then
             yes | "$SDK_BIN" --licenses > /dev/null 2>&1 || true
+            yes | "$SDK_BIN" --install "platforms;android-37.0" "build-tools;37.0.0" || true
           fi
+          echo "SDK_ROOT=$SDK_ROOT"
+          ls -la "$SDK_ROOT/platforms" || true
 
       - name: Restore debug keystore
         run: |
@@ -50,7 +54,11 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug \
+            --no-daemon \
+            --no-configuration-cache \
+            --stacktrace \
+            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
