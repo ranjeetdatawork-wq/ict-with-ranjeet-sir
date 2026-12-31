@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "Notice": {
+      "title": "Notice",
+      "description": "Public coaching notice posted by admin Ranjeet Sir (techguruwrs@gmail.com).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Short notice headline (2 to 120 characters)."
+        },
+        "body": {
+          "type": "string",
+          "description": "Notice details text (2 to 1000 characters)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Optional notice label (e.g., Admission, Batch, Exam, General), up to 40 characters."
+        },
+        "authorEmail": {
+          "type": "string",
+          "description": "Must be techguruwrs@gmail.com."
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the notice is pinned to the top of the notice board."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation and update."
+        }
+      },
+      "required": [
+        "title",
+        "body",
+        "authorEmail",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Enrolment": {
+      "title": "Enrolment",
+      "description": "Student course enrolment request submitted with mandatory parent consent. Readable only by admin.",
+      "type": "object",
+      "properties": {
+        "studentName": {
+          "type": "string",
+          "description": "Student full name (2 to 100 characters)."
+        },
+        "mobile": {
+          "type": "string",
+          "description": "10-digit Indian mobile number."
+        },
+        "classLevel": {
+          "type": "string",
+          "enum": ["9", "10", "11", "12", "Skill"],
+          "description": "Selected class or skill course."
+        },
+        "parentName": {
+          "type": "string",
+          "description": "Parent or guardian full name confirming consent (2 to 100 characters)."
+        },
+        "parentConsent": {
+          "type": "boolean",
+          "description": "Must be true confirming parent/guardian consent."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional message or batch preference (up to 400 characters)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "enrolled"],
+          "description": "Enrolment workflow state; must be 'new' on student submission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on submission."
+        }
+      },
+      "required": [
+        "studentName",
+        "mobile",
+        "classLevel",
+        "parentName",
+        "parentConsent",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/notices/{noticeId}": {
+      "schema": {
+        "$ref": "#/entities/Notice"
+      },
+      "description": "Publicly readable notices; only verified admin techguruwrs@gmail.com can create, update, or delete."
+    },
+    "/enrolments/{enrolmentId}": {
+      "schema": {
+        "$ref": "#/entities/Enrolment"
+      },
+      "description": "Student enrolment submissions with parent consent; anyone can create, only verified admin techguruwrs@gmail.com can read, update, or delete."
+    }
+  }
+}

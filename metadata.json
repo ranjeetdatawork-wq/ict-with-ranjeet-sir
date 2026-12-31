@@ -1,0 +1,6 @@
+{
+  "name": "ICT with Ranjeet Sir",
+  "description": "CBSE classes 9 to 12 study app for Information Technology (402/802) and Computer Science (083) with unit marks, mind maps, quizzes, notes store, live notices, and parent-consented enrolment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
