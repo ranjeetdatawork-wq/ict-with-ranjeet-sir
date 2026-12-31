@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                 factory = viewModelFactory {
                     initializer {
                         MainViewModel(
-                            repository = FirebaseRepository(appContext),
+                            repository = FirebaseRepository.create(appContext),
                             themePreferences = ThemePreferences(appContext)
                         )
                     }

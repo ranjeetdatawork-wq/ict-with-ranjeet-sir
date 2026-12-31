@@ -15,6 +15,7 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -40,6 +41,16 @@ tailrec fun Context?.findActivity(): Activity? = when (this) {
 fun FirebaseUser?.isVerifiedAdmin(): Boolean {
     if (this == null) return false
     return isEmailVerified && email?.equals(ADMIN_EMAIL, ignoreCase = true) == true
+}
+
+fun safeFirebaseAuth(): FirebaseAuth? = try {
+    if (FirebaseApp.getApps(FirebaseApp.getInstance().applicationContext).isNotEmpty()) {
+        Firebase.auth
+    } else {
+        null
+    }
+} catch (_: Exception) {
+    null
 }
 
 private fun resolveWebClientId(context: Context): String? {
@@ -71,7 +82,11 @@ fun attemptAutoSignIn(
     onAuthSuccess: () -> Unit = {},
     onUnauthenticated: () -> Unit = {}
 ) {
-    if (Firebase.auth.currentUser != null) {
+    val firebaseAuth = safeFirebaseAuth() ?: run {
+        onUnauthenticated()
+        return
+    }
+    if (firebaseAuth.currentUser != null) {
         onAuthSuccess()
         return
     }
@@ -98,7 +113,7 @@ fun attemptAutoSignIn(
             val credential = credentialManager.getCredential(activity, request).credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+                firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
                 onAuthSuccess()
             } else {
                 onUnauthenticated()
@@ -119,6 +134,10 @@ fun onGoogleSignInClicked(
     onAuthError: (String) -> Unit,
     onAuthCancelled: () -> Unit = {}
 ) {
+    val firebaseAuth = safeFirebaseAuth() ?: run {
+        onAuthError("Firebase is not configured in this APK build (google-services.json missing).")
+        return
+    }
     val activity = context.findActivity() ?: run {
         onAuthError("Unable to launch Google Sign-In without an Activity context.")
         return
@@ -138,7 +157,7 @@ fun onGoogleSignInClicked(
             val credential = credentialManager.getCredential(activity, request).credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+                firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
                 onAuthSuccess()
             } else {
                 onAuthError("Unexpected credential type returned by Google Sign-In.")
@@ -167,7 +186,7 @@ fun performSignOut(
             } catch (e: Exception) {
                 Log.w(AUTH_TAG, "Failed to clear credential state: ${e.message}")
             } finally {
-                Firebase.auth.signOut()
+                safeFirebaseAuth()?.signOut()
                 onSignOutComplete()
             }
         }

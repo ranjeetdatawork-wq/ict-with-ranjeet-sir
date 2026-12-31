@@ -418,6 +418,8 @@ class TechGuruChatViewModel : ViewModel() {
         val raw = e.localizedMessage?.trim().orEmpty()
         val lower = raw.lowercase()
         return when {
+            "default firebaseapp is not initialized" in lower ->
+                "TechGuru AI requires Firebase (google-services.json). Please add GOOGLE_SERVICES_JSON in GitHub Secrets and rebuild."
             "app check" in lower || "403" in lower ->
                 "App Check verification failed ($raw). Please restart the app or try again in a moment."
             "quota" in lower || "429" in lower || "resource exhausted" in lower ->

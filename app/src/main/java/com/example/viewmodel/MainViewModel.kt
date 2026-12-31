@@ -12,10 +12,9 @@ import com.example.firebase.FirebaseRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.friendlyFirestoreMessage
 import com.example.firebase.isVerifiedAdmin
-import com.google.firebase.Firebase
+import com.example.firebase.safeFirebaseAuth
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,15 +33,15 @@ import kotlinx.coroutines.launch
 class MainViewModel(
     private val repository: FirebaseRepository,
     private val themePreferences: ThemePreferences,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val auth: FirebaseAuth? = safeFirebaseAuth()
 ) : ViewModel() {
 
     // Reactive auth user state
-    val currentUser: StateFlow<FirebaseUser?> = auth.authStateFlow()
+    val currentUser: StateFlow<FirebaseUser?> = (auth?.authStateFlow() ?: flowOf(null))
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            initialValue = auth.currentUser
+            initialValue = auth?.currentUser
         )
 
     // Selected accent color palette (persisted via DataStore)
@@ -231,7 +230,7 @@ class MainViewModel(
                     )
                 },
                 onFailure = { error ->
-                    val message = if (error is IllegalArgumentException) {
+                    val message = if (error is IllegalArgumentException || error is IllegalStateException) {
                         error.message ?: "Please check all enrolment fields."
                     } else {
                         friendlyFirestoreMessage(error, "Could not submit enrolment right now.")
